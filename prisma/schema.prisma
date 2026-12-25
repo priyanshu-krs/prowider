@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Service {
+  id        Int               @id
+  name      String
+  cursor    Int               @default(0)
+  providers ProviderService[]
+  leads     Lead[]
+}
+
+model Provider {
+  id         Int               @id
+  name       String
+  active     Boolean           @default(true)
+  quota      Int               @default(10)
+  used       Int               @default(0)
+  period     String            @default("")
+  subscribed Boolean           @default(false)
+  services   ProviderService[]
+  leads      Assignment[]
+}
+
+model ProviderService {
+  providerId Int
+  serviceId  Int
+  mandatory  Boolean
+  provider   Provider @relation(fields: [providerId], references: [id])
+  service    Service  @relation(fields: [serviceId], references: [id])
+  @@id([providerId, serviceId])
+}
+
+model Lead {
+  id            Int          @id @default(autoincrement())
+  name          String
+  mobile        String
+  city          String
+  description   String
+  serviceId     Int
+  status        String       @default("PENDING")
+  pendingReason String?
+  createdAt     DateTime     @default(now())
+  service       Service      @relation(fields: [serviceId], references: [id])
+  assignments   Assignment[]
+  @@unique([mobile, serviceId])
+}
+
+model Assignment {
+  id           Int      @id @default(autoincrement())
+  leadId       Int
+  providerId   Int
+  notifyStatus String   @default("PENDING")
+  notifyError  String?
+  createdAt    DateTime @default(now())
+  lead         Lead     @relation(fields: [leadId], references: [id])
+  provider     Provider @relation(fields: [providerId], references: [id])
+  @@unique([leadId, providerId])
+}
+
+model Payment {
+  orderId    String   @id
+  providerId Int
+  status     String   @default("PENDING")
+  createdAt  DateTime @default(now())
+}
+
+model WebhookEvent {
+  eventId   String   @id
+  orderId   String
+  type      String
+  createdAt DateTime @default(now())
+}
